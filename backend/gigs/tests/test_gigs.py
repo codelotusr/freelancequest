@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -11,7 +13,8 @@ def api_client():
 
 
 @pytest.mark.django_db
-def test_create_gig(api_client):
+@pytest.mark.parametrize("days_from_today", [7, -1], ids=["future", "expired"])
+def test_create_gig(api_client, days_from_today):
     client = User.objects.create_user(
         email="client2@example.com", password="pass123", role="client"
     )
@@ -20,7 +23,7 @@ def test_create_gig(api_client):
     )
     api_client.credentials(
         HTTP_AUTHORIZATION=f"Bearer {login.data['access']}"
-    )  # ✅ fixed
+    )
 
     response = api_client.post(
         "/api/gigs/",
@@ -28,12 +31,16 @@ def test_create_gig(api_client):
             "title": "New Gig",
             "description": "Do stuff",
             "price": 100,
-            "due_date": "2025-12-31",
+            "due_date": (date.today() + timedelta(days=days_from_today)).isoformat(),
             "skill_ids": [],
         },
         format="json",
     )
-    assert response.status_code == 201
+    if days_from_today < 0:
+        assert response.status_code == 400
+        assert "due_date" in response.data
+        return
+    assert response.status_code == 201, response.data
     assert response.data["title"] == "New Gig"
 
 
