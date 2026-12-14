@@ -5,7 +5,7 @@ ENV PYTHONUNBUFFERED 1
 
 WORKDIR /app
 
-COPY pyproject.toml poetry.lock ./
+COPY pyproject.toml ./
 RUN pip install --upgrade pip && \
 	pip install poetry && \
 	poetry config virtualenvs.create false && \
@@ -13,9 +13,7 @@ RUN pip install --upgrade pip && \
 
 COPY . .
 
-# Collect static files for DRF, admin, etc.
-RUN python manage.py collectstatic --noinput
-
+# Django settings are supplied at runtime.
 # Run Daphne server (ASGI)
 CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "freelancequest.asgi:application"]
 

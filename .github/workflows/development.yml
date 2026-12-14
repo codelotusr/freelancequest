@@ -1,0 +1,23 @@
+name: Development stack
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/init_dev.py
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build
+      - name: Check Django, database and frontend
+        run: |
+          docker compose exec -T backend python manage.py check
+          docker compose exec -T backend python manage.py migrate --check || (sleep 15 && docker compose exec -T backend python manage.py migrate --check)
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 3 http://127.0.0.1:5173/ >/dev/null
+      - run: docker compose exec -T backend pytest users/tests gigs/tests chat/tests gamification/tests -q
+      - if: always()
+        run: docker compose down --volumes

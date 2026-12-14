@@ -33,3 +33,7 @@ frontend/dist/
 postgres_data/
 *.pid
 
+
+!backend/.env.example
+.coverage*
+htmlcov/
